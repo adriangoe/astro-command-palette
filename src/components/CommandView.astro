@@ -23,28 +23,30 @@ const {
 const headingId = `acp-view-${id}-heading`;
 ---
 
-<section
-	class:list={['acp-view', className]}
-	data-acp-view={id}
-	data-acp-view-title={title}
-	aria-labelledby={headingId}
-	tabindex="-1"
-	hidden
->
-	<div class="acp-view-header">
-		<button type="button" class="acp-view-back" data-acp-view-back>
-			<span aria-hidden="true">&larr;</span>
-			<span class="acp-view-back-label">{backLabel}</span>
-		</button>
-		<div class="acp-view-heading">
-			<h2 id={headingId} class="acp-view-title">{title}</h2>
-			{subtitle && <p class="acp-view-subtitle">{subtitle}</p>}
+<template data-acp-view-template={id}>
+	<section
+		class:list={['acp-view', className]}
+		data-acp-view={id}
+		data-acp-view-title={title}
+		aria-labelledby={headingId}
+		tabindex="-1"
+		hidden
+	>
+		<div class="acp-view-header">
+			<button type="button" class="acp-view-back" data-acp-view-back>
+				<span aria-hidden="true">&larr;</span>
+				<span class="acp-view-back-label">{backLabel}</span>
+			</button>
+			<div class="acp-view-heading">
+				<h2 id={headingId} class="acp-view-title">{title}</h2>
+				{subtitle && <p class="acp-view-subtitle">{subtitle}</p>}
+			</div>
 		</div>
-	</div>
-	<div class="acp-view-body">
-		<slot />
-	</div>
-</section>
+		<div class="acp-view-body">
+			<slot />
+		</div>
+	</section>
+</template>
 
 <style>
 	.acp-view {

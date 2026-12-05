@@ -91,6 +91,19 @@ describe('compiled dist/ package artifacts', () => {
 					`Expected data-nosnippet attribute in dist/${rel}`
 				);
 			}
+			if (rel === 'components/CommandPalette.astro') {
+				assert.equal(
+					/<label\b[^>]*class="acp-sr-only"/.test(content),
+					false,
+					'Expected combobox to use aria-label instead of an sr-only <label> text node'
+				);
+			}
+			if (rel === 'components/CommandView.astro') {
+				assert.ok(
+					/<template\b[^>]*data-acp-view-template/.test(content),
+					'Expected CommandView.astro to wrap view markup in an inert <template data-acp-view-template>'
+				);
+			}
 		}
 	});
 });

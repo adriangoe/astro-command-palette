@@ -85,7 +85,6 @@ const hasViews = Astro.slots.has('default');
 	>
 		<div class="acp-surface">
 			<div class="acp-search-wrap" data-acp-search-wrap>
-				<label for={inputId} class="acp-sr-only">{searchLabel}</label>
 				<input
 					id={inputId}
 					type="text"
@@ -94,6 +93,7 @@ const hasViews = Astro.slots.has('default');
 					class="acp-input"
 					data-acp-input
 					role="combobox"
+					aria-label={searchLabel}
 					aria-expanded="false"
 					aria-controls={listboxId}
 					aria-autocomplete="list"

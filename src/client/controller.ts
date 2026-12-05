@@ -204,6 +204,7 @@ export function initCommandPalette(root: HTMLElement): () => void {
 	syncTriggers(paletteId, platform, keyShortcuts);
 
 	const views = new Map<string, HTMLElement>();
+	const pendingViews = new Map<string, HTMLElement>();
 	if (viewsWrap) {
 		viewsWrap.querySelectorAll<HTMLElement>('[data-acp-view]').forEach((view) => {
 			const id = view.dataset.acpView;
@@ -212,6 +213,25 @@ export function initCommandPalette(root: HTMLElement): () => void {
 				view.hidden = true;
 			}
 		});
+		viewsWrap
+			.querySelectorAll<HTMLTemplateElement>('template[data-acp-view-template]')
+			.forEach((tpl) => {
+				tpl.content.querySelectorAll<HTMLScriptElement>('script[src]').forEach((inertScript) => {
+					const src = inertScript.getAttribute('src');
+					if (!src) return;
+					const activeScript = document.createElement('script');
+					if (inertScript.type) activeScript.type = inertScript.type;
+					activeScript.src = src;
+					inertScript.remove();
+					viewsWrap.appendChild(activeScript);
+				});
+				tpl.content.querySelectorAll<HTMLElement>('[data-acp-view]').forEach((view) => {
+					const id = view.dataset.acpView ?? tpl.dataset.acpViewTemplate;
+					if (id && !views.has(id) && !pendingViews.has(id)) {
+						pendingViews.set(id, view);
+					}
+				});
+			});
 	}
 
 	const abortController = new AbortController();
@@ -684,8 +704,20 @@ export function initCommandPalette(root: HTMLElement): () => void {
 		}
 	}
 
+	function resolveView(viewId: string): HTMLElement | undefined {
+		const mounted = views.get(viewId);
+		if (mounted) return mounted;
+		const pending = pendingViews.get(viewId);
+		if (!pending || !viewsWrap) return undefined;
+		pendingViews.delete(viewId);
+		pending.hidden = true;
+		viewsWrap.appendChild(pending);
+		views.set(viewId, pending);
+		return pending;
+	}
+
 	function enterView(viewId: string, item?: CommandItem): boolean {
-		const targetView = views.get(viewId);
+		const targetView = resolveView(viewId);
 		if (!targetView || !viewsWrap) return false;
 
 		if (activeViewId === viewId) {

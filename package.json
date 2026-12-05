@@ -1,6 +1,6 @@
 {
 	"name": "@adriangoe/astro-command-palette",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Zero-dependency, strict-CSP, accessible command palette component package for Astro.",
 	"author": "Adrian Goedeckemeyer",
 	"type": "module",

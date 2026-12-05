@@ -8,7 +8,7 @@ Zero-dependency, strict-CSP, accessible command palette component package for As
 - **Strict-CSP safe (`script-src 'self'; style-src 'self'`):** No inline JS/CSS, no `element.style.*`, and no `innerHTML`. Build-time command data passes through `<script type="application/json">`.
 - **WCAG-friendly keyboard & screen-reader UX:** WAI-ARIA combobox (`aria-activedescendant`), debounced polite live announcements, top-layer `popover="manual"` toast, focus restoration, `⌘K`/`Ctrl+K`, opt-in `/` shortcut, and `↑`/`↓`/`Home`/`End`/`Enter`/`Escape`.
 - **Build-time discovery helpers:** `discoverPages()` scans `src/pages/` automatically, `itemsFromCollection()` maps Astro Content Collections, and `extractSearchText()` prepares Markdown/HTML body prose for word-boundary search.
-- **Slash commands & slotted `<CommandView>` panels:** Support visible or hidden `/...` commands and modal sub-views with `acp:view-open` / `acp:view-close` lifecycle events.
+- **Slash commands & slotted `<CommandView>` panels:** Support visible or hidden `/...` commands and modal sub-views kept inside an inert HTML5 `<template>` until opened, with `acp:view-open` / `acp:view-close` lifecycle events.
 - **Themeable via CSS custom properties (`--acp-*`):** Automatic light/dark defaults, `forced-colors`, `prefers-reduced-motion`, `data-nosnippet` crawler exclusion, and `@media print` cleanup.
 
 ## Installation
@@ -16,7 +16,7 @@ Zero-dependency, strict-CSP, accessible command palette component package for As
 Requires **Astro >= 5** and **Node >= 20**.
 
 ```bash
-npm install github:adriangoe/astro-command-palette#v0.1.0
+npm install github:adriangoe/astro-command-palette#v0.1.1
 ```
 
 *(Pin a release tag or commit SHA for reproducible deploys. On npm >= 12, which blocks git dependencies by default with `EALLOWGIT`, add `allow-git=root` to your project's `.npmrc` or pass `--allow-git=root`.)*
