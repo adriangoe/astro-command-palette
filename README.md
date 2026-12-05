@@ -16,10 +16,10 @@ Zero-dependency, strict-CSP, accessible command palette component package for As
 Requires **Astro >= 5** and **Node >= 20**.
 
 ```bash
-npm install github:adriangoe/astro-command-palette
+npm install github:adriangoe/astro-command-palette#v0.1.0
 ```
 
-*(Pin a release tag or commit SHA for reproducible deploys, e.g. `github:adriangoe/astro-command-palette#v0.1.0`.)*
+*(Pin a release tag or commit SHA for reproducible deploys. On npm >= 12, which blocks git dependencies by default with `EALLOWGIT`, add `allow-git=root` to your project's `.npmrc` or pass `--allow-git=root`.)*
 
 ## Strict CSP Configuration
 
