@@ -1,0 +1,156 @@
+---
+interface Props {
+	/** Matches a command item's `viewId` (or `id`). */
+	id: string;
+	/** Heading displayed at the top of the view. */
+	title: string;
+	/** Optional subtitle displayed next to or beneath the title. */
+	subtitle?: string;
+	/** Back button label (defaults to "back"). */
+	backLabel?: string;
+	/** Optional extra CSS class(es). */
+	class?: string;
+}
+
+const {
+	id,
+	title,
+	subtitle,
+	backLabel = 'back',
+	class: className,
+} = Astro.props;
+
+const headingId = `acp-view-${id}-heading`;
+---
+
+<section
+	class:list={['acp-view', className]}
+	data-acp-view={id}
+	data-acp-view-title={title}
+	aria-labelledby={headingId}
+	tabindex="-1"
+	hidden
+>
+	<div class="acp-view-header">
+		<button type="button" class="acp-view-back" data-acp-view-back>
+			<span aria-hidden="true">&larr;</span>
+			<span class="acp-view-back-label">{backLabel}</span>
+		</button>
+		<div class="acp-view-heading">
+			<h2 id={headingId} class="acp-view-title">{title}</h2>
+			{subtitle && <p class="acp-view-subtitle">{subtitle}</p>}
+		</div>
+	</div>
+	<div class="acp-view-body">
+		<slot />
+	</div>
+</section>
+
+<style>
+	.acp-view {
+		display: flex;
+		flex-direction: column;
+		gap: 0.72rem;
+		margin: 0;
+	}
+
+	.acp-view:focus {
+		outline: none;
+	}
+
+	.acp-view[hidden] {
+		display: none;
+	}
+
+	.acp-view-header {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding-bottom: 0.5rem;
+		border-bottom: 1px solid var(--acp-border, var(--_acp-border, currentColor));
+	}
+
+	.acp-view-back {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		border: 0;
+		background: transparent;
+		padding: 0.16rem 0.38rem;
+		margin-left: -0.38rem;
+		color: var(--acp-text-muted, var(--_acp-text-muted, inherit));
+		font-family: var(--acp-font-mono, var(--_acp-font-mono, inherit));
+		font-size: 0.74rem;
+		cursor: pointer;
+		border-radius: var(--acp-item-radius, var(--_acp-item-radius, 2px));
+		flex-shrink: 0;
+		transition: color 0.15s ease, background-color 0.15s ease;
+	}
+
+	.acp-view-back:focus-visible {
+		color: var(--acp-accent, var(--_acp-accent, currentColor));
+		background-color: var(--acp-surface-subtle, var(--_acp-surface-subtle, transparent));
+		outline: none;
+	}
+
+	.acp-view-back:focus-visible .acp-view-back-label {
+		text-decoration: underline;
+		text-decoration-thickness: 1.5px;
+		text-underline-offset: 3px;
+	}
+
+	.acp-view-heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: flex-end;
+		gap: 0.2rem 0.5rem;
+		min-width: 0;
+		margin-left: auto;
+		text-align: right;
+	}
+
+	.acp-view-title {
+		margin: 0;
+		font-family: var(--acp-font-mono, var(--_acp-font-mono, inherit));
+		font-size: 0.78rem;
+		font-weight: 500;
+		color: var(--acp-accent, var(--_acp-accent, currentColor));
+	}
+
+	.acp-view-subtitle {
+		margin: 0;
+		font-family: var(--acp-font-mono, var(--_acp-font-mono, inherit));
+		font-size: 0.72rem;
+		color: var(--acp-text-muted, var(--_acp-text-muted, inherit));
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.acp-view-back:hover {
+			color: var(--acp-accent, var(--_acp-accent, currentColor));
+		}
+	}
+
+	@media (pointer: coarse) {
+		.acp-view-back::after {
+			content: '';
+			position: absolute;
+			inset: -12px -12px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.acp-view-back {
+			transition: none;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.acp-view-back:focus-visible {
+			outline: 2px solid Highlight;
+			outline-offset: 2px;
+		}
+	}
+</style>

@@ -1,0 +1,74 @@
+{
+	"name": "@adriangoe/astro-command-palette",
+	"version": "0.1.0",
+	"description": "Zero-dependency, strict-CSP, accessible command palette component package for Astro.",
+	"author": "Adrian Goedeckemeyer",
+	"type": "module",
+	"sideEffects": [
+		"**/*.css"
+	],
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/adriangoe/astro-command-palette.git"
+	},
+	"homepage": "https://github.com/adriangoe/astro-command-palette#readme",
+	"bugs": {
+		"url": "https://github.com/adriangoe/astro-command-palette/issues"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"keywords": [
+		"astro",
+		"astro-component",
+		"withastro",
+		"command-palette",
+		"cmdk",
+		"accessibility",
+		"csp"
+	],
+	"engines": {
+		"node": ">=20.0.0"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./CommandPalette.astro": "./dist/components/CommandPalette.astro",
+		"./CommandTrigger.astro": "./dist/components/CommandTrigger.astro",
+		"./CommandView.astro": "./dist/components/CommandView.astro",
+		"./helpers": {
+			"types": "./dist/helpers.d.ts",
+			"import": "./dist/helpers.js"
+		},
+		"./client": {
+			"types": "./dist/client/api.d.ts",
+			"import": "./dist/client/api.js"
+		},
+		"./types": {
+			"types": "./dist/types.d.ts",
+			"import": "./dist/types.js"
+		}
+	},
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"prepare": "npm run build",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"test": "npm run build && node --test tests/*.test.mjs",
+		"prepublishOnly": "npm test"
+	},
+	"peerDependencies": {
+		"astro": ">=5.0.0"
+	},
+	"devDependencies": {
+		"@types/node": "^22.0.0",
+		"typescript": "^7.0.2"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	]
+}

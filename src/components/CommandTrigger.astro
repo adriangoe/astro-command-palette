@@ -1,0 +1,156 @@
+---
+import { DEFAULT_PALETTE_ID } from '../client/api.js';
+
+interface Props {
+	/** Target `<CommandPalette id={paletteId}>` to toggle. */
+	paletteId?: string;
+	/** Accessible button label (defaults to "Open command palette" when no custom slot is provided). */
+	label?: string;
+	/** Hide trigger on touch-only devices without a fine pointer (`hover: none` & `pointer: coarse`). */
+	hideOnTouch?: boolean;
+	/** Optional extra CSS class(es). */
+	class?: string;
+}
+
+const {
+	paletteId = DEFAULT_PALETTE_ID,
+	label,
+	hideOnTouch = false,
+	class: className,
+} = Astro.props;
+
+const hasCustomContent = Astro.slots.has('default');
+const resolvedLabel = label ?? (hasCustomContent ? undefined : 'Open command palette');
+---
+
+<button
+	type="button"
+	class:list={['acp-trigger', className]}
+	data-acp-trigger={paletteId}
+	data-acp-hide-touch={hideOnTouch ? 'true' : undefined}
+	aria-haspopup="dialog"
+	aria-label={resolvedLabel}
+	data-nosnippet
+>
+	{hasCustomContent ? (
+		<slot />
+	) : (
+		<>
+			<kbd class="acp-trigger-kbd" aria-hidden="true">
+				<span class="acp-key-apple">⌘k</span>
+				<span class="acp-key-other">ctrl k</span>
+			</kbd>
+			<svg
+				class="acp-trigger-search-icon"
+				viewBox="0 0 20 20"
+				width="14"
+				height="14"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.65"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<circle cx="9" cy="9" r="5.5" />
+				<path d="M13.2 13.2L17 17" />
+			</svg>
+		</>
+	)}
+</button>
+
+<style>
+	.acp-trigger {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		border: 0;
+		border-radius: 2px;
+		background: transparent;
+		color: var(--acp-text-muted, inherit);
+		font-family: var(
+			--acp-font-mono,
+			ui-monospace,
+			SFMono-Regular,
+			Menlo,
+			Monaco,
+			Consolas,
+			monospace
+		);
+		font-size: 0.75rem;
+		line-height: 1.3;
+		letter-spacing: 0.01em;
+		cursor: pointer;
+		transition: color 0.15s ease;
+	}
+
+	.acp-trigger-kbd {
+		font: inherit;
+		color: inherit;
+	}
+
+	.acp-trigger-search-icon,
+	.acp-key-other {
+		display: none;
+	}
+
+	.acp-trigger[data-acp-platform='other'] .acp-key-apple {
+		display: none;
+	}
+
+	.acp-trigger[data-acp-platform='other'] .acp-key-other {
+		display: inline;
+	}
+
+	.acp-trigger:focus-visible {
+		color: var(--acp-accent, currentColor);
+		outline: 2px solid var(--acp-accent, currentColor);
+		outline-offset: 3px;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.acp-trigger:hover {
+			color: var(--acp-accent, currentColor);
+		}
+	}
+
+	@media (pointer: coarse) {
+		.acp-trigger {
+			-webkit-tap-highlight-color: transparent;
+		}
+
+		.acp-trigger::after {
+			content: '';
+			position: absolute;
+			inset: -15px -15px;
+		}
+	}
+
+	@media (hover: none) and (pointer: coarse) {
+		.acp-trigger-kbd {
+			display: none;
+		}
+
+		.acp-trigger-search-icon {
+			display: block;
+		}
+
+		.acp-trigger[data-acp-hide-touch='true'] {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.acp-trigger {
+			transition: none;
+		}
+	}
+
+	@media print {
+		.acp-trigger {
+			display: none !important;
+		}
+	}
+</style>

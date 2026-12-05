@@ -1,0 +1,610 @@
+---
+import type { CommandItem, SlashKeyMode } from '../types.js';
+import { DEFAULT_PALETTE_ID } from '../client/api.js';
+
+interface Props {
+	/** Command items indexed at build time. */
+	items: readonly CommandItem[];
+	/** Unique identifier matching `<CommandTrigger paletteId={id}>`. */
+	id?: string;
+	/** Accessible dialog label. */
+	label?: string;
+	/** Accessible label for the combobox input (kept distinct from placeholder copy). */
+	searchLabel?: string;
+	/** Search input placeholder copy. */
+	placeholder?: string;
+	/** Message shown when a normal search matches no commands. */
+	emptyMessage?: string;
+	/** Message shown when a `/...` slash query matches no commands. */
+	slashEmptyMessage?: string;
+	/** Bind global keyboard shortcuts (`⌘K`/`Ctrl+K` and optional `/`). */
+	shortcuts?: boolean;
+	/**
+	 * Behavior when pressing `/` outside an input:
+	 * - `false` (default): disables bare `/` shortcut (WCAG 2.1.4 safe out of the box)
+	 * - `'search'`: opens quick search with empty input
+	 * - `'slash'`: opens pre-filled with `/` in slash-command mode
+	 */
+	slashKey?: SlashKeyMode;
+	/** Show non-`searchOnly` items when the input is empty (set false for a prompt-only bar). */
+	showBrowse?: boolean;
+	/** Render the built-in polite status toast element. */
+	enableToast?: boolean;
+	/** Optional extra CSS class(es) on the palette root. */
+	class?: string;
+}
+
+const {
+	items,
+	id = DEFAULT_PALETTE_ID,
+	label = 'Command palette',
+	searchLabel = 'Search',
+	placeholder = 'Search or /…',
+	emptyMessage = 'No results.',
+	slashEmptyMessage = 'No matching commands.',
+	shortcuts = true,
+	slashKey = false,
+	showBrowse = true,
+	enableToast = true,
+	class: className,
+} = Astro.props;
+
+const ESCAPE_MAP: Record<string, string> = {
+	'<': '\\u003c',
+	'>': '\\u003e',
+	'&': '\\u0026',
+	'\u2028': '\\u2028',
+	'\u2029': '\\u2029',
+};
+
+const inputId = `${id}-input`;
+const listboxId = `${id}-listbox`;
+const serializedItems = JSON.stringify(items).replace(/[<>&\u2028\u2029]/g, (ch) => ESCAPE_MAP[ch]);
+const hasViews = Astro.slots.has('default');
+---
+
+<div
+	class:list={['acp-root', className]}
+	data-acp-palette={id}
+	data-acp-base={import.meta.env.BASE_URL}
+	data-acp-shortcuts={String(shortcuts)}
+	data-acp-slash-key={String(slashKey)}
+	data-acp-show-browse={String(showBrowse)}
+	data-acp-empty-message={emptyMessage}
+	data-acp-slash-empty-message={slashEmptyMessage}
+	data-nosnippet
+>
+	<script type="application/json" data-acp-index set:html={serializedItems} />
+
+	<dialog
+		class="acp-dialog"
+		data-acp-dialog
+		data-mode="list"
+		data-query-mode="browse"
+		aria-label={label}
+	>
+		<div class="acp-surface">
+			<div class="acp-search-wrap" data-acp-search-wrap>
+				<label for={inputId} class="acp-sr-only">{searchLabel}</label>
+				<input
+					id={inputId}
+					type="text"
+					inputmode="search"
+					enterkeyhint="go"
+					class="acp-input"
+					data-acp-input
+					role="combobox"
+					aria-expanded="false"
+					aria-controls={listboxId}
+					aria-autocomplete="list"
+					placeholder={placeholder}
+					autocomplete="off"
+					autocorrect="off"
+					autocapitalize="off"
+					spellcheck="false"
+				/>
+				<button
+					type="button"
+					class="acp-clear-btn"
+					data-acp-clear
+					data-mode="close"
+					aria-label="Close command palette"
+				>
+					<svg
+						viewBox="0 0 16 16"
+						width="12"
+						height="12"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.6"
+						stroke-linecap="round"
+						aria-hidden="true"
+					>
+						<path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+					</svg>
+				</button>
+			</div>
+
+			<div class="acp-list-wrap" data-acp-list-wrap>
+				<div
+					id={listboxId}
+					class="acp-listbox"
+					data-acp-listbox
+					role="listbox"
+					aria-label={`${label} results`}
+				></div>
+				<p class="acp-empty" data-acp-empty hidden></p>
+			</div>
+
+			{hasViews && (
+				<div class="acp-views" data-acp-views hidden>
+					<slot />
+				</div>
+			)}
+
+			<div class="acp-sr-only" data-acp-status role="status" aria-live="polite" aria-atomic="true"></div>
+		</div>
+	</dialog>
+
+	{enableToast && (
+		<>
+			<div class="acp-sr-only" data-acp-toast-sr role="status" aria-live="polite" aria-atomic="true"></div>
+			<div class="acp-toast" data-acp-toast popover="manual" aria-hidden="true" hidden></div>
+		</>
+	)}
+</div>
+
+<script>
+	import { initAllCommandPalettes } from '../client/controller.js';
+
+	initAllCommandPalettes();
+	document.addEventListener('astro:page-load', initAllCommandPalettes);
+</script>
+
+<style>
+	.acp-root {
+		--_acp-bg: var(--acp-bg, #faf9f7);
+		--_acp-surface-subtle: var(--acp-surface-subtle, rgba(17, 21, 26, 0.04));
+		--_acp-backdrop: var(--acp-backdrop, rgba(15, 20, 25, 0.14));
+		--_acp-text: var(--acp-text, #1c2126);
+		--_acp-text-secondary: var(--acp-text-secondary, #434a52);
+		--_acp-text-muted: var(--acp-text-muted, #5a626b);
+		--_acp-border: var(--acp-border, #dfdcd4);
+		--_acp-accent: var(--acp-accent, #11151a);
+		--_acp-shadow: var(--acp-shadow, 0 8px 28px rgba(15, 20, 25, 0.1));
+		--_acp-radius: var(--acp-radius, 3px);
+		--_acp-item-radius: var(--acp-item-radius, 2px);
+		--_acp-font-sans: var(--acp-font-sans, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+		--_acp-font-mono: var(--acp-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.acp-root {
+			--_acp-bg: var(--acp-bg, #141618);
+			--_acp-surface-subtle: var(--acp-surface-subtle, rgba(255, 255, 255, 0.05));
+			--_acp-backdrop: var(--acp-backdrop, rgba(0, 0, 0, 0.44));
+			--_acp-text: var(--acp-text, #e2e6e9);
+			--_acp-text-secondary: var(--acp-text-secondary, #b4bcc2);
+			--_acp-text-muted: var(--acp-text-muted, #939da5);
+			--_acp-border: var(--acp-border, #262b30);
+			--_acp-accent: var(--acp-accent, #f7f7f7);
+			--_acp-shadow: var(--acp-shadow, 0 12px 36px rgba(0, 0, 0, 0.45));
+		}
+	}
+
+	.acp-sr-only,
+	.acp-dialog :global(.acp-sr-only) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	.acp-search-wrap[hidden],
+	.acp-clear-btn[hidden],
+	.acp-list-wrap[hidden],
+	.acp-listbox[hidden],
+	.acp-empty[hidden],
+	.acp-views[hidden],
+	.acp-toast[hidden] {
+		display: none;
+	}
+
+	.acp-dialog {
+		width: min(520px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+		max-width: 100%;
+		margin: clamp(1rem, 13vh, 6rem) auto auto;
+		padding: 0;
+		border: 1px solid var(--_acp-border);
+		border-radius: var(--_acp-radius);
+		background-color: var(--_acp-bg);
+		color: var(--_acp-text);
+		font-family: var(--_acp-font-sans);
+		box-shadow: var(--_acp-shadow);
+		overflow: hidden;
+	}
+
+	.acp-dialog::backdrop {
+		background-color: var(--_acp-backdrop);
+	}
+
+	.acp-dialog[open] {
+		animation: acpReveal 0.1s ease-out;
+	}
+
+	@keyframes acpReveal {
+		from {
+			opacity: 0;
+			transform: translateY(-3px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	.acp-surface {
+		display: flex;
+		flex-direction: column;
+		max-height: min(68vh, 460px);
+	}
+
+	.acp-search-wrap {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.72rem 0.92rem;
+		border-bottom: 1px solid var(--_acp-border);
+		transition: border-color 0.14s ease;
+	}
+
+	.acp-search-wrap:focus-within {
+		border-bottom-color: var(--_acp-accent);
+	}
+
+	.acp-dialog[data-empty-bar='true'] .acp-search-wrap:not(:focus-within) {
+		border-bottom-color: transparent;
+	}
+
+	.acp-input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		background: transparent;
+		color: var(--_acp-text);
+		font-family: var(--_acp-font-sans);
+		font-size: 0.92rem;
+		line-height: 1.45;
+		outline: none;
+	}
+
+	.acp-input::placeholder {
+		color: var(--_acp-text-muted);
+		opacity: 1;
+	}
+
+	.acp-clear-btn {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		height: 24px;
+		border: 0;
+		padding: 0;
+		background: transparent;
+		color: var(--_acp-text-muted);
+		border-radius: 2px;
+		cursor: pointer;
+		flex-shrink: 0;
+		transition: color 0.15s ease;
+	}
+
+	.acp-clear-btn[data-mode='close'] {
+		display: none;
+	}
+
+	.acp-clear-btn:focus-visible {
+		color: var(--_acp-accent);
+		outline: 2px solid var(--_acp-accent);
+		outline-offset: 2px;
+	}
+
+	.acp-list-wrap {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0.42rem 0.4rem;
+		flex: 1;
+		min-height: 0;
+	}
+
+	.acp-views {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0.85rem 0.95rem;
+		flex: 1;
+		min-height: 0;
+	}
+
+	.acp-listbox {
+		display: flex;
+		flex-direction: column;
+		gap: 0.06rem;
+	}
+
+	.acp-dialog :global(.acp-group) {
+		display: flex;
+		flex-direction: column;
+		gap: 0.04rem;
+	}
+
+	.acp-dialog :global(.acp-group + .acp-group) {
+		margin-top: 0.55rem;
+	}
+
+	.acp-dialog :global(.acp-group-label) {
+		font-family: var(--_acp-font-mono);
+		font-size: 0.68rem;
+		font-weight: 400;
+		text-transform: lowercase;
+		color: var(--_acp-text-muted);
+		padding: 0.18rem 0.6rem 0.22rem;
+		user-select: none;
+	}
+
+	.acp-dialog :global(.acp-item) {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.85rem;
+		padding: 0.44rem 0.56rem 0.44rem 0.6rem;
+		border-radius: var(--_acp-item-radius);
+		color: inherit;
+		text-decoration: none;
+		cursor: pointer;
+		transition: background-color 0.1s ease, box-shadow 0.1s ease;
+	}
+
+	.acp-dialog :global(a.acp-item:hover),
+	.acp-dialog :global(a.acp-item:focus-visible),
+	.acp-dialog :global(a.acp-item:visited) {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.acp-dialog :global(.acp-item[data-active='true']),
+	.acp-dialog :global(.acp-item:active) {
+		background-color: var(--_acp-surface-subtle);
+		box-shadow: inset 2px 0 0 var(--_acp-accent);
+	}
+
+	.acp-dialog :global(.acp-item-main) {
+		display: flex;
+		flex-direction: column;
+		gap: 0.08rem;
+		min-width: 0;
+		flex: 1;
+	}
+
+	.acp-dialog :global(.acp-item-title-row) {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		min-width: 0;
+	}
+
+	.acp-dialog :global(.acp-slash-cmd) {
+		font-family: var(--_acp-font-mono);
+		font-size: 0.78rem;
+		font-weight: 500;
+		color: var(--_acp-accent);
+		min-width: 5.8rem;
+		flex-shrink: 0;
+	}
+
+	.acp-dialog :global(.acp-item-label),
+	.acp-dialog :global(.acp-item-subtitle) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.acp-dialog :global(.acp-item-label) {
+		font-size: 0.88rem;
+		font-weight: 400;
+		line-height: 1.4;
+		color: var(--_acp-text);
+	}
+
+	.acp-dialog :global(.acp-item-label-slash) {
+		font-size: 0.84rem;
+		color: var(--_acp-text-secondary);
+	}
+
+	.acp-dialog :global(.acp-item[data-active='true'] .acp-item-label) {
+		color: var(--_acp-accent);
+	}
+
+	.acp-dialog :global(.acp-item-subtitle) {
+		font-size: 0.75rem;
+		line-height: 1.38;
+		color: var(--_acp-text-muted);
+	}
+
+	.acp-dialog :global(.acp-item-meta) {
+		font-family: var(--_acp-font-mono);
+		font-size: 0.71rem;
+		color: var(--_acp-text-muted);
+		flex-shrink: 0;
+		max-width: 48%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.acp-empty {
+		margin: 0;
+		padding: 1.35rem 0.75rem;
+		text-align: center;
+		font-size: 0.84rem;
+		color: var(--_acp-text-muted);
+	}
+
+	.acp-toast {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		right: max(1rem, env(safe-area-inset-right, 0px));
+		bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+		z-index: 60;
+		max-width: min(320px, calc(100vw - 2rem));
+		padding: 0.4rem 0.7rem;
+		border: 1px solid var(--_acp-border);
+		border-radius: var(--_acp-radius);
+		background-color: var(--_acp-bg);
+		color: var(--_acp-text);
+		font-family: var(--_acp-font-mono);
+		font-size: 0.72rem;
+		line-height: 1.4;
+		box-shadow: var(--_acp-shadow);
+		opacity: 0;
+		transform: translateY(4px);
+		pointer-events: none;
+		transition: opacity 0.14s ease, transform 0.14s ease;
+	}
+
+	.acp-toast[data-visible='true'] {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	.acp-toast[data-selectable='true'] {
+		pointer-events: auto;
+	}
+
+	.acp-toast:focus-visible {
+		outline: 2px solid var(--_acp-accent);
+		outline-offset: 2px;
+	}
+
+	.acp-toast :global(.acp-toast-prefix) {
+		color: var(--_acp-text-muted);
+		user-select: none;
+	}
+
+	.acp-toast :global(.acp-toast-value) {
+		color: var(--_acp-accent);
+		user-select: all;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.acp-clear-btn:hover {
+			color: var(--_acp-accent);
+		}
+	}
+
+	@media (pointer: coarse) {
+		.acp-surface {
+			max-height: min(68dvh, 460px);
+		}
+
+		.acp-input {
+			font-size: 1rem;
+		}
+
+		.acp-clear-btn[data-mode='close'] {
+			display: inline-flex;
+		}
+
+		.acp-clear-btn::after {
+			content: '';
+			position: absolute;
+			inset: -10px;
+		}
+
+		.acp-dialog :global(.acp-item) {
+			min-height: 44px;
+			align-items: center;
+			padding: 0.56rem 0.58rem 0.56rem 0.62rem;
+			-webkit-tap-highlight-color: transparent;
+		}
+	}
+
+	@media (max-width: 480px) {
+		.acp-dialog {
+			margin-top: max(0.75rem, env(safe-area-inset-top, 0px));
+		}
+
+		.acp-surface {
+			max-height: min(50dvh, 380px);
+		}
+
+		.acp-dialog[data-mode='view'] .acp-surface {
+			max-height: min(76dvh, 520px);
+		}
+	}
+
+	@media (max-width: 420px) {
+		.acp-dialog :global(.acp-slash-cmd) {
+			min-width: 4.9rem;
+		}
+
+		.acp-dialog[data-query-mode='slash'] :global(.acp-item-meta) {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.acp-dialog[open] {
+			animation: none;
+		}
+
+		.acp-search-wrap,
+		.acp-clear-btn,
+		.acp-dialog :global(.acp-item) {
+			transition: none;
+		}
+
+		.acp-toast {
+			transform: none;
+			transition: none;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.acp-dialog,
+		.acp-toast {
+			border-color: CanvasText;
+			background-color: Canvas;
+			color: CanvasText;
+		}
+
+		.acp-search-wrap:focus-within {
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
+
+		.acp-clear-btn {
+			border: 1px solid ButtonBorder;
+		}
+
+		.acp-dialog :global(.acp-item[data-active='true']) {
+			box-shadow: none;
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
+	}
+
+	@media print {
+		.acp-root,
+		.acp-dialog,
+		.acp-toast {
+			display: none !important;
+		}
+	}
+</style>
